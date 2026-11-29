@@ -1,4 +1,5 @@
 package com.timemanager.gui;
+
 import com.timemanager.service.PriorityService;
 import com.timemanager.dao.CategoryDAO;
 import com.timemanager.dao.TaskDAO;
@@ -13,6 +14,7 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.LocalDate;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
 
 public class UserFrame extends JFrame {
@@ -22,12 +24,11 @@ public class UserFrame extends JFrame {
 
     private final JLabel totalTime = new JLabel("Total time: 0");
 
-    private int activeLogId = -1;
+    private volatile int activeLogId = -1;
 
-    // Multithreading variables
-    private Thread timerThread;
+    private javax.swing.Timer swingTimer;
     private volatile boolean timerRunning = false;
-    private long sessionSeconds = 0;
+    private final AtomicLong sessionSeconds = new AtomicLong(0);
 
     public UserFrame() {
 
@@ -87,126 +88,230 @@ public class UserFrame extends JFrame {
     // =========================
     // ADD TASK
     // =========================
+private void addAction(JButton b) {
 
-    private void addAction(JButton b) {
+    b.addActionListener(e -> {
 
-        b.addActionListener(e -> {
+        JTextField name = new JTextField();
+        JTextField desc = new JTextField();
+        JTextField date = new JTextField("2026-10-15");
 
-            JTextField name = new JTextField();
-            JTextField desc = new JTextField();
-            JTextField date = new JTextField("2026-10-15");
+        JComboBox<String> imp =
+                new JComboBox<>(
+                        new String[]{"HIGH", "MEDIUM", "LOW"}
+                );
 
-            JComboBox<String> imp =
-                    new JComboBox<>(new String[]{"HIGH", "MEDIUM", "LOW"});
+        JComboBox<Category> cat = new JComboBox<>();
 
-            JComboBox<Category> cat = new JComboBox<>();
+        JPanel p = new JPanel(
+                new GridLayout(5, 2, 10, 10)
+        );
 
-            try {
-                new CategoryDAO().findAll().forEach(cat::addItem);
-            } catch (Exception ex) {
-                show(ex);
+        p.add(new JLabel("Task Name"));
+        p.add(name);
+
+        p.add(new JLabel("Description"));
+        p.add(desc);
+
+        p.add(new JLabel("Deadline yyyy-mm-dd"));
+        p.add(date);
+
+        p.add(new JLabel("Importance"));
+        p.add(imp);
+
+        p.add(new JLabel("Category"));
+        p.add(cat);
+
+        new SwingWorker<List<Category>, Void>() {
+
+            @Override
+            protected List<Category> doInBackground()
+                    throws Exception {
+
+                return new CategoryDAO().findAll();
             }
-             
-           JPanel p = new JPanel(new GridLayout(5, 2, 10, 10));
-            p.add(new JLabel("Task Name"));
-            p.add(name);
 
-            p.add(new JLabel("Description"));
-            p.add(desc);
-
-            p.add(new JLabel("Deadline yyyy-mm-dd"));
-            p.add(date);
-
-            p.add(new JLabel("Importance"));
-            p.add(imp);
-
-            p.add(new JLabel("Category"));
-            p.add(cat);
-
-            if (JOptionPane.showConfirmDialog(
-                    this,
-                    p,
-                    "Add Task",
-                    JOptionPane.OK_CANCEL_OPTION
-            ) == JOptionPane.OK_OPTION) {
+            @Override
+            protected void done() {
 
                 try {
 
-                    Category c = (Category) cat.getSelectedItem();
+                    get().forEach(cat::addItem);
+
+                    if (JOptionPane.showConfirmDialog(
+                            UserFrame.this,
+                            p,
+                            "Add Task",
+                            JOptionPane.OK_CANCEL_OPTION
+                    ) != JOptionPane.OK_OPTION) {
+
+                        return;
+                    }
+
+                    Category c =
+                            (Category) cat.getSelectedItem();
 
                     Task t = new Task();
 
-                    t.setUserId(Session.getUser().getUserId());
-                    t.setTaskName(name.getText());
-                    t.setDescription(desc.getText());
-                    t.setDeadline(LocalDate.parse(date.getText()));
-                    t.setImportance((String) imp.getSelectedItem());
-                    t.setCategoryId(c == null ? null : c.getCategoryId());
+                    t.setUserId(
+                            Session.getUser().getUserId()
+                    );
+
+                    t.setTaskName(
+                            name.getText()
+                    );
+
+                    t.setDescription(
+                            desc.getText()
+                    );
+
+                    t.setDeadline(
+                            LocalDate.parse(date.getText())
+                    );
+
+                    t.setImportance(
+                            (String) imp.getSelectedItem()
+                    );
+
+                    t.setCategoryId(
+                            c == null
+                                    ? null
+                                    : c.getCategoryId()
+                    );
+
                     t.setStatus("PENDING");
 
-                    new TaskService().create(t);
+                    new SwingWorker<Void, Void>() {
 
-                    loadTasks();
+                        @Override
+                        protected Void doInBackground()
+                                throws Exception {
+
+                            new TaskService().create(t);
+
+                            return null;
+                        }
+
+                        @Override
+                        protected void done() {
+
+                            try {
+
+                                get();
+
+                                JOptionPane.showMessageDialog(
+                                        UserFrame.this,
+                                        "Task added successfully."
+                                );
+
+                                loadTasks();
+
+                            } catch (Exception ex) {
+
+                                show(ex);
+                            }
+                        }
+
+                    }.execute();
 
                 } catch (Exception ex) {
+
                     show(ex);
                 }
             }
-        });
-    }
+
+        }.execute();
+    });
+}
+
+
 
     // =========================
     // LOAD TASKS
     // =========================
 
-   
-private void loadTasks() {
-    try {
-        List<Task> tasks =
-                taskDAO.findByUser(Session.getUser().getUserId());
+    private void loadTasks() {
 
-        // Calculate scores using the saved prioritization rules
-        PriorityService priorityService = new PriorityService();
-        priorityService.calculateAndSort(tasks);
-        for (Task t : tasks) {
-    taskDAO.updatePriorityScore(t.getTaskId(), t.getPriorityScore());
-}
+        int userId = Session.getUser().getUserId();
 
-        String[] cols = {
-                "ID",
-                "Task",
-                "Deadline",
-                "Importance",
-                "Priority",
-                "Status",
-                "Time Spent"
-        };
+        new SwingWorker<DefaultTableModel, Void>() {
 
-        DefaultTableModel m = new DefaultTableModel(cols, 0);
+            @Override
+            protected DefaultTableModel doInBackground() throws Exception {
 
-        TimeLogDAO timeLogDAO = new TimeLogDAO();
+                List<Task> tasks =
+                        taskDAO.findByUser(userId);
 
-        for (Task t : tasks) {
-            long taskSeconds =
-                    timeLogDAO.totalSecondsForTask(t.getTaskId());
+                PriorityService priorityService =
+                        new PriorityService();
 
-            m.addRow(new Object[]{
-                    t.getTaskId(),
-                    t.getTaskName(),
-                    t.getDeadline(),
-                    t.getImportance(),
-                    String.format("%.1f", t.getPriorityScore()),
-                    t.getStatus(),
-                    TimeFormatter.format(taskSeconds)
-            });
-        }
+                priorityService.calculateAndSort(tasks);
 
-        table.setModel(m);
+                for (Task t : tasks) {
 
-    } catch (Exception ex) {
-        show(ex);
+                    taskDAO.updatePriorityScore(
+                            t.getTaskId(),
+                            userId,
+                            t.getPriorityScore()
+                    );
+                }
+
+                String[] cols = {
+                        "ID",
+                        "Task",
+                        "Deadline",
+                        "Importance",
+                        "Priority",
+                        "Status",
+                        "Time Spent"
+                };
+
+                DefaultTableModel m =
+                        new DefaultTableModel(cols, 0);
+
+                TimeLogDAO timeLogDAO =
+                        new TimeLogDAO();
+
+                for (Task t : tasks) {
+
+                    long taskSeconds =
+                            timeLogDAO.totalSecondsForTask(
+                                    t.getTaskId()
+                            );
+
+                    m.addRow(new Object[]{
+                            t.getTaskId(),
+                            t.getTaskName(),
+                            t.getDeadline(),
+                            t.getImportance(),
+                            String.format(
+                                    "%.1f",
+                                    t.getPriorityScore()
+                            ),
+                            t.getStatus(),
+                            TimeFormatter.format(taskSeconds)
+                    });
+                }
+
+                return m;
+            }
+
+            @Override
+            protected void done() {
+
+                try {
+
+                    table.setModel(get());
+
+                } catch (Exception ex) {
+
+                    show(ex);
+                }
+            }
+
+        }.execute();
     }
-}
+
     // =========================
     // START TIMER
     // =========================
@@ -220,67 +325,54 @@ private void loadTasks() {
             return;
         }
 
-        if (timerRunning) {
-            showMsg("Timer is already running.");
-            return;
+        synchronized (this) {
+            if (timerRunning) {
+                showMsg("Timer is already running.");
+                return;
+            }
         }
 
-        try {
+        int taskId =
+                (int) table.getValueAt(row, 0);
 
-            int taskId = (int) table.getValueAt(row, 0);
+        new SwingWorker<Integer, Void>() {
 
-            // Start database timer
-            activeLogId = new TimeLogDAO().start(taskId);
+            @Override
+            protected Integer doInBackground() throws Exception {
 
-            // Synchronization
-            synchronized (this) {
-                sessionSeconds = 0;
-                timerRunning = true;
+                return new TimeLogDAO().start(taskId);
             }
 
-            // Create background thread
-            timerThread = new Thread(() -> {
+            @Override
+            protected void done() {
 
-                while (timerRunning) {
+                try {
 
-                    try {
+                    activeLogId = get();
 
-                        Thread.sleep(1000);
+                    sessionSeconds.set(0);
+                    timerRunning = true;
 
-                        // Synchronization
-                        synchronized (this) {
-                            sessionSeconds++;
-                        }
+                    swingTimer = new javax.swing.Timer(1000, ev -> {
+                        long secs = sessionSeconds.incrementAndGet();
+                        totalTime.setText(
+                                "Current session: "
+                                        + TimeFormatter.format(secs)
+                        );
+                    });
+                    swingTimer.start();
 
-                        // Update Swing GUI safely
-                        SwingUtilities.invokeLater(() -> {
+                    JOptionPane.showMessageDialog(
+                            UserFrame.this,
+                            "Timer started."
+                    );
 
-                            totalTime.setText(
-                                    "Current session: "
-                                            + TimeFormatter.format(sessionSeconds)
-                            );
-
-                        });
-
-                    } catch (InterruptedException e) {
-
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
+                } catch (Exception ex) {
+                    show(ex);
                 }
+            }
 
-            });
-
-            timerThread.start();
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Timer started."
-            );
-
-        } catch (Exception ex) {
-            show(ex);
-        }
+        }.execute();
     }
 
     // =========================
@@ -289,40 +381,57 @@ private void loadTasks() {
 
     private void stopTimer() {
 
-        if (activeLogId < 0) {
-            showMsg("No active timer.");
-            return;
-        }
+        int logId;
 
-        try {
+        synchronized (this) {
 
-            // Stop background thread
-            synchronized (this) {
-                timerRunning = false;
+            if (activeLogId < 0) {
+                showMsg("No active timer.");
+                return;
             }
 
-            if (timerThread != null) {
+            timerRunning = false;
+            logId = activeLogId;
+        }
 
-                timerThread.interrupt();
-                timerThread = null;
+        if (swingTimer != null) {
+
+            swingTimer.stop();
+            swingTimer = null;
+        }
+
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground() throws Exception {
+
+                new TimeLogDAO().stop(logId);
+
+                return null;
             }
 
-            // Save final duration into database
-            new TimeLogDAO().stop(activeLogId);
+            @Override
+            protected void done() {
 
-            activeLogId = -1;
+                try {
 
-            // Show total database time
-            updateTime();
+                    get();
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Timer stopped."
-            );
+                    activeLogId = -1;
 
-        } catch (Exception ex) {
-            show(ex);
-        }
+                    updateTime();
+
+                    JOptionPane.showMessageDialog(
+                            UserFrame.this,
+                            "Timer stopped."
+                    );
+
+                } catch (Exception ex) {
+                    show(ex);
+                }
+            }
+
+        }.execute();
     }
 
     // =========================
@@ -331,28 +440,45 @@ private void loadTasks() {
 
     private void stopTimerSilently() {
 
-        if (activeLogId < 0) {
-            return;
-        }
+        int logId;
 
-        try {
+        synchronized (this) {
 
-            synchronized (this) {
-                timerRunning = false;
+            if (activeLogId < 0) {
+                return;
             }
 
-            if (timerThread != null) {
-
-                timerThread.interrupt();
-                timerThread = null;
-            }
-
-            new TimeLogDAO().stop(activeLogId);
-
+            timerRunning = false;
+            logId = activeLogId;
             activeLogId = -1;
-
-        } catch (Exception ignored) {
         }
+
+        if (swingTimer != null) {
+
+            swingTimer.stop();
+            swingTimer = null;
+        }
+
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground() throws Exception {
+
+                new TimeLogDAO().stop(logId);
+
+                return null;
+            }
+
+            @Override
+            protected void done() {
+
+                try {
+                    get();
+                } catch (Exception ignored) {
+                }
+            }
+
+        }.execute();
     }
 
     // =========================
@@ -376,86 +502,153 @@ private void loadTasks() {
                 "COMPLETED"
         };
 
-        String status = (String) JOptionPane.showInputDialog(
-                this,
-                "Select Task Status:",
-                "Update Status",
-                JOptionPane.PLAIN_MESSAGE,
-                null,
-                options,
-                options[0]
-        );
+        String status =
+                (String) JOptionPane.showInputDialog(
+                        this,
+                        "Select Task Status:",
+                        "Update Status",
+                        JOptionPane.PLAIN_MESSAGE,
+                        null,
+                        options,
+                        options[0]
+                );
 
         if (status == null) {
             return;
         }
 
-        try {
+        int userId =
+                Session.getUser().getUserId();
 
-            boolean updated =
-                    taskDAO.updateStatus(taskId, status);
+        new SwingWorker<Boolean, Void>() {
 
-            if (updated) {
+            @Override
+            protected Boolean doInBackground() throws Exception {
 
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Task status updated successfully."
+                return taskDAO.updateStatus(
+                        taskId,
+                        userId,
+                        status
                 );
-
-                loadTasks();
             }
 
-        } catch (Exception ex) {
-            show(ex);
-        }
+            @Override
+            protected void done() {
+
+                try {
+
+                    boolean updated = get();
+
+                    if (updated) {
+
+                        JOptionPane.showMessageDialog(
+                                UserFrame.this,
+                                "Task status updated successfully."
+                        );
+
+                        loadTasks();
+
+                    } else {
+
+                        showMsg(
+                                "Task could not be updated."
+                        );
+                    }
+
+                } catch (Exception ex) {
+                    show(ex);
+                }
+            }
+
+        }.execute();
     }
 
+    // =========================
     // DELETE TASK
+    // =========================
 
-private void deleteTask() {
-    int row = table.getSelectedRow();
+    private void deleteTask() {
 
-    if (row < 0) {
-        showMsg("Please select a task to delete.");
-        return;
-    }
+        int row = table.getSelectedRow();
 
-    int taskId = (int) table.getValueAt(row, 0);
-
-    int confirm = JOptionPane.showConfirmDialog(
-            this,
-            "Are you sure you want to delete this task?",
-            "Confirm Delete",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.WARNING_MESSAGE
-    );
-
-    if (confirm != JOptionPane.YES_OPTION) {
-        return;
-    }
-
-    if (timerRunning) {
-        showMsg("Please stop the active timer before deleting a task.");
-        return;
-    }
-
-    try {
-        boolean deleted = taskDAO.delete(taskId);
-
-        if (deleted) {
-            JOptionPane.showMessageDialog(
-                    this, "Task deleted successfully."
-            );
-            loadTasks();
-            updateTime();
-        } else {
-            showMsg("Task could not be deleted.");
+        if (row < 0) {
+            showMsg("Please select a task to delete.");
+            return;
         }
-    } catch (Exception ex) {
-        show(ex);
-    }
-}
 
+        int taskId =
+                (int) table.getValueAt(row, 0);
+
+        int confirm =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        "Are you sure you want to delete this task?",
+                        "Confirm Delete",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        synchronized (this) {
+
+            if (timerRunning) {
+
+                showMsg(
+                        "Please stop the active timer before deleting a task."
+                );
+
+                return;
+            }
+        }
+
+        int userId =
+                Session.getUser().getUserId();
+
+        new SwingWorker<Boolean, Void>() {
+
+            @Override
+            protected Boolean doInBackground() throws Exception {
+
+                return taskDAO.delete(
+                        taskId,
+                        userId
+                );
+            }
+
+            @Override
+            protected void done() {
+
+                try {
+
+                    boolean deleted = get();
+
+                    if (deleted) {
+
+                        JOptionPane.showMessageDialog(
+                                UserFrame.this,
+                                "Task deleted successfully."
+                        );
+
+                        loadTasks();
+                        updateTime();
+
+                    } else {
+
+                        showMsg(
+                                "Task could not be deleted."
+                        );
+                    }
+
+                } catch (Exception ex) {
+                    show(ex);
+                }
+            }
+
+        }.execute();
+    }
 
     // =========================
     // UPDATE TOTAL TIME
@@ -463,21 +656,35 @@ private void deleteTask() {
 
     private void updateTime() {
 
-        try {
+        int userId =
+                Session.getUser().getUserId();
 
-            long sec =
-                    new TimeLogDAO()
-                            .totalSecondsForUser(
-                                    Session.getUser().getUserId()
-                            );
+        new SwingWorker<Long, Void>() {
 
-            totalTime.setText(
-                    "Total time: "
-                            + TimeFormatter.format(sec)
-            );
+            @Override
+            protected Long doInBackground() throws Exception {
 
-        } catch (Exception ignored) {
-        }
+                return new TimeLogDAO()
+                        .totalSecondsForUser(userId);
+            }
+
+            @Override
+            protected void done() {
+
+                try {
+
+                    long sec = get();
+
+                    totalTime.setText(
+                            "Total time: "
+                                    + TimeFormatter.format(sec)
+                    );
+
+                } catch (Exception ignored) {
+                }
+            }
+
+        }.execute();
     }
 
     // =========================
