@@ -47,9 +47,6 @@ CREATE TABLE IF NOT EXISTS time_logs (
     FOREIGN KEY (task_id) REFERENCES tasks(task_id) ON DELETE CASCADE
 );
 
-INSERT IGNORE INTO users(name,email,password,role) VALUES
-('System Admin','admin@example.com','admin123','ADMIN'),
-('Demo User','user@example.com','user123','USER');
 INSERT IGNORE INTO categories(category_name) VALUES
 ('Study'),
 ('Project'),
