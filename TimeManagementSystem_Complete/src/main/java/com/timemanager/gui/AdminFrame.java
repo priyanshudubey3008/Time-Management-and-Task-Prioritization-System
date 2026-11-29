@@ -1,4 +1,6 @@
+
 package com.timemanager.gui;
+
 import com.timemanager.dao.PerformanceDAO;
 import com.timemanager.dao.CategoryDAO;
 import com.timemanager.dao.RuleDAO;
@@ -51,13 +53,11 @@ public class AdminFrame extends JFrame {
         JButton logout =
                 new JButton("Logout");
 
-        // 5 buttons
         JPanel buttons =
                 new JPanel(new GridLayout(2, 3, 15, 15));
 
         buttons.add(rules);
         buttons.add(categories);
-        
         buttons.add(performance);
         buttons.add(logout);
 
@@ -71,8 +71,7 @@ public class AdminFrame extends JFrame {
 
         categories.addActionListener(e -> manageCategories());
 
-
-      performance.addActionListener(e -> showPerformanceGraph());
+        performance.addActionListener(e -> showPerformanceGraph());
 
         logout.addActionListener(e -> {
             Session.logout();
@@ -149,27 +148,21 @@ public class AdminFrame extends JFrame {
                     return;
                 }
 
-                boolean saved =
-                        new RuleDAO().save(
-                                name.getText().trim(),
+                final String ruleName = name.getText().trim();
+
+                runInBackground(
+                        () -> new RuleDAO().save(
+                                ruleName,
                                 importanceWeight,
                                 deadlineWeight
-                        );
-
-                if (saved) {
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Prioritization rule saved successfully!"
-                    );
-
-                } else {
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Rule could not be saved."
-                    );
-                }
+                        ),
+                        saved -> JOptionPane.showMessageDialog(
+                                this,
+                                saved
+                                        ? "Prioritization rule saved successfully!"
+                                        : "Rule could not be saved."
+                        )
+                );
 
             } catch (NumberFormatException ex) {
 
@@ -235,111 +228,133 @@ public class AdminFrame extends JFrame {
                 return;
             }
 
-            try {
-
-                boolean added =
-                        new CategoryDAO().add(
-                                name,
-                                desc
-                        );
-
-                if (added) {
-
-                    JOptionPane.showMessageDialog(
+            runInBackground(
+                    () -> new CategoryDAO().add(name, desc),
+                    added -> JOptionPane.showMessageDialog(
                             this,
-                            "Category created successfully!"
-                    );
-
-                } else {
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Category could not be created."
-                    );
-                }
-
-            } catch (Exception ex) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Error: " + ex.getMessage()
-                );
-            }
+                            added
+                                    ? "Category created successfully!"
+                                    : "Category could not be created."
+                    )
+            );
         }
     }
 
     // =====================================================
     // MONITOR SYSTEM PERFORMANCE
     // =====================================================
-private void showPerformanceGraph() {
-    try {
-        PerformanceDAO dao = new PerformanceDAO();
 
-        int completed = dao.getCompletedTasks();
-        int pending = dao.getPendingTasks();
+    private void showPerformanceGraph() {
 
-        JFrame graphFrame =
-                new JFrame("System Performance Graph");
+        new SwingWorker<int[], Void>() {
 
-        graphFrame.setSize(550, 470);
-        graphFrame.setLocationRelativeTo(this);
-        graphFrame.setDefaultCloseOperation(
-                JFrame.DISPOSE_ON_CLOSE
-        );
+            private boolean databaseOnline;
 
-        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
-        mainPanel.setBackground(Color.WHITE);
+            @Override
+            protected int[] doInBackground() throws Exception {
+                PerformanceDAO dao = new PerformanceDAO();
+                int completed = dao.getCompletedTasks();
+                int pending = dao.getPendingTasks();
+                databaseOnline =
+                        com.timemanager.DatabaseConnection.testConnection();
+                return new int[]{completed, pending};
+            }
 
-        // Existing task performance graph
-        mainPanel.add(
-                new PerformancePanel(completed, pending),
-                BorderLayout.CENTER
-        );
+            @Override
+            protected void done() {
 
-        // Monitoring status
-        JPanel statusPanel = new JPanel(
-                new GridLayout(2, 1, 5, 5)
-        );
-        statusPanel.setBorder(
-                BorderFactory.createTitledBorder(
-                        "System Monitoring Status"
-                )
-        );
+                try {
 
-        JLabel appStatus = new JLabel(
-                "Application Status: Running"
-        );
+                    int[] counts = get();
 
-        boolean databaseOnline =
-        com.timemanager.DatabaseConnection.testConnection();
+                    JFrame graphFrame =
+                            new JFrame("System Performance Graph");
 
-JLabel dbStatus = new JLabel(
-        "Database Status: "
-                + (databaseOnline ? "Online" : "Offline")
-);
+                    graphFrame.setSize(550, 470);
+                    graphFrame.setLocationRelativeTo(AdminFrame.this);
+                    graphFrame.setDefaultCloseOperation(
+                            JFrame.DISPOSE_ON_CLOSE
+                    );
 
-        appStatus.setForeground(new Color(0, 128, 0));
+                    JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
+                    mainPanel.setBackground(Color.WHITE);
 
-dbStatus.setForeground(
-        databaseOnline ? new Color(0, 128, 0) : Color.RED
-);
+                    mainPanel.add(
+                            new PerformancePanel(counts[0], counts[1]),
+                            BorderLayout.CENTER
+                    );
 
-        statusPanel.add(appStatus);
-        statusPanel.add(dbStatus);
+                    JPanel statusPanel = new JPanel(
+                            new GridLayout(2, 1, 5, 5)
+                    );
+                    statusPanel.setBorder(
+                            BorderFactory.createTitledBorder(
+                                    "System Monitoring Status"
+                            )
+                    );
 
-        mainPanel.add(statusPanel, BorderLayout.SOUTH);
+                    JLabel appStatus = new JLabel(
+                            "Application Status: Running"
+                    );
+                    appStatus.setForeground(new Color(0, 128, 0));
 
-        graphFrame.setContentPane(mainPanel);
-        graphFrame.setVisible(true);
+                    JLabel dbStatus = new JLabel(
+                            "Database Status: "
+                                    + (databaseOnline ? "Online" : "Offline")
+                    );
+                    dbStatus.setForeground(
+                            databaseOnline ? new Color(0, 128, 0) : Color.RED
+                    );
 
-    } catch (Exception ex) {
-        JOptionPane.showMessageDialog(
-                this,
-                "Unable to load performance graph.\n"
-                        + "Error: " + ex.getMessage(),
-                "System Performance",
-                JOptionPane.ERROR_MESSAGE
-        );
+                    statusPanel.add(appStatus);
+                    statusPanel.add(dbStatus);
+
+                    mainPanel.add(statusPanel, BorderLayout.SOUTH);
+
+                    graphFrame.setContentPane(mainPanel);
+                    graphFrame.setVisible(true);
+
+                } catch (Exception ex) {
+
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+
+                    JOptionPane.showMessageDialog(
+                            AdminFrame.this,
+                            "Unable to load performance graph.\n"
+                                    + "Error: " + cause.getMessage(),
+                            "System Performance",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
+            }
+
+        }.execute();
     }
-}
+
+    private <T> void runInBackground(
+            java.util.concurrent.Callable<T> task,
+            java.util.function.Consumer<T> onSuccess) {
+
+        new SwingWorker<T, Void>() {
+
+            @Override
+            protected T doInBackground() throws Exception {
+                return task.call();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    onSuccess.accept(get());
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(
+                            AdminFrame.this,
+                            "Error: " + cause.getMessage()
+                    );
+                }
+            }
+
+        }.execute();
+    }
 }
