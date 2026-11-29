@@ -1,3 +1,4 @@
+
 package com.timemanager.gui;
 
 import com.timemanager.dao.UserDAO;
@@ -12,13 +13,10 @@ public class LoginFrame extends JFrame {
     private final JTextField email = new JTextField();
     private final JPasswordField password = new JPasswordField();
 
-    private final JComboBox<String> role =
-            new JComboBox<>(new String[]{"USER", "ADMIN"});
-
     public LoginFrame() {
 
         setTitle("Time Management System - Login");
-        setSize(430, 380);
+        setSize(430, 330);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
@@ -58,18 +56,10 @@ public class LoginFrame extends JFrame {
         g.gridx = 1;
         p.add(password, g);
 
-        // Role
-        g.gridy = 3;
-        g.gridx = 0;
-        p.add(new JLabel("Role"), g);
-
-        g.gridx = 1;
-        p.add(role, g);
-
         // LOGIN button
         JButton login = new JButton("LOGIN");
 
-        g.gridy = 4;
+        g.gridy = 3;
         g.gridx = 0;
         g.gridwidth = 2;
         p.add(login, g);
@@ -77,7 +67,7 @@ public class LoginFrame extends JFrame {
         // CREATE ACCOUNT button
         JButton register = new JButton("CREATE ACCOUNT");
 
-        g.gridy = 5;
+        g.gridy = 4;
         p.add(register, g);
 
         login.addActionListener(e -> doLogin());
@@ -89,52 +79,64 @@ public class LoginFrame extends JFrame {
 
         setContentPane(p);
     }
+        private boolean busy = false;
 
     private void doLogin() {
 
-        try {
-
-            User user = new UserDAO().login(
-                    email.getText().trim(),
-                    new String(password.getPassword())
-            );
-
-            // String selectedRole = (String) role.getSelectedItem();
-            String selectedRole = String.valueOf(role.getSelectedItem())
-            .trim()
-            .toUpperCase();
-
-            if (user == null) {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Invalid email or password."
-                );
-                return;
-            }
-
-            if (!selectedRole.equals(user.getRole())) {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Selected role does not match this account."
-                );
-                return;
-            }
-
-            Session.setUser(user);
-            dispose();
-
-            if ("ADMIN".equals(user.getRole())) {
-                new AdminFrame().setVisible(true);
-            } else {
-                new UserFrame().setVisible(true);
-            }
-
-        } catch (Exception ex) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Database error: " + ex.getMessage()
-            );
+        if (busy) {
+            return;
         }
+
+        final String userEmail = email.getText().trim();
+        final String userPassword = new String(password.getPassword());
+
+        busy = true;
+
+        new SwingWorker<User, Void>() {
+
+            @Override
+            protected User doInBackground() throws Exception {
+                // JDBC + BCrypt run off the Event Dispatch Thread
+                return new UserDAO().login(userEmail, userPassword);
+            }
+
+            @Override
+            protected void done() {
+
+                busy = false;
+
+                try {
+
+                    User user = get();
+
+                    if (user == null) {
+                        JOptionPane.showMessageDialog(
+                                LoginFrame.this,
+                                "Invalid email or password."
+                        );
+                        return;
+                    }
+
+                    Session.setUser(user);
+                    dispose();
+
+                    if ("ADMIN".equals(user.getRole())) {
+                        new AdminFrame().setVisible(true);
+                    } else {
+                        new UserFrame().setVisible(true);
+                    }
+
+                } catch (Exception ex) {
+
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+
+                    JOptionPane.showMessageDialog(
+                            LoginFrame.this,
+                            "Database error: " + cause.getMessage()
+                    );
+                }
+            }
+
+        }.execute();
     }
 }
