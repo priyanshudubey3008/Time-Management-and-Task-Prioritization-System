@@ -1,171 +1,341 @@
 # Time Management and Task Prioritization System
 
-A Java GUI-based application developed for the GUVI Java Programming Project Review 1. The system helps users manage tasks, prioritize work, and track the time spent on tasks. It also provides administrative features for managing categories and prioritization rules.
+A Java-based application developed for the GUVI Java Programming Project. The system helps users organize tasks, prioritize work according to importance and deadlines, track time spent on tasks, and provides administrative features.
+
+The project includes two application modules:
+
+- **Java Swing Desktop Application**
+- **Java Servlet-based Web Application**
+
+## Project Overview
+
+Managing tasks manually can make it difficult to track deadlines, identify important work, and monitor progress. This project provides a centralized solution for task management, automatic prioritization, time tracking, and administration.
 
 ## Technology Stack
 
-- **Programming Language:** Java 17+
-- **GUI Framework:** Java Swing
-- **Database:** MySQL 8+
-- **Database Connectivity:** JDBC
-- **Build Tool:** Apache Maven
-- **Database Driver:** MySQL Connector/J
+| Technology | Purpose |
+|---|---|
+| Java 17+ | Core programming language |
+| Java Swing | Desktop GUI |
+| Jakarta Servlets | Web application request handling |
+| MySQL 8+ | Database |
+| JDBC / MySQL Connector/J | Database connectivity |
+| Maven | Build and dependency management |
+| Apache Tomcat 10.1 | Web application deployment |
+| BCrypt (jBCrypt) | Password hashing |
+| JUnit 5 | Unit testing |
 
-## Features
+## Key Features
 
+### User Features
 - User registration and login
-- Graphical user interface using Java Swing
-- Task creation and management
-- Task status management (Pending and Completed)
-- Task prioritization
+- User and Admin roles
+- Task creation, viewing, updating, and deletion
+- Task importance and deadline management
+- Automatic task prioritization
+- Task status management
+- Category-based task organization
 - Task timer and time tracking
-- Persistent storage using MySQL
-- Database access through DAO classes
+- Persistent MySQL storage
+
+### Administrator Features
+- User management
 - Category management
-- Administrative prioritization rules
-- Database connectivity and status monitoring
+- Prioritization rule management
+- Task performance overview
+- Task status visualization
 
+## Application Architecture
 
-## Rubric Coverage
+The project follows a layered architecture:
 
-The project demonstrates the following Java programming concepts:
+1. **Presentation Layer:** Java Swing GUI and Servlet web interface.
+2. **Business Layer:** Task services, priority calculation, validation, and application logic.
+3. **DAO / Repository Layer:** Database operations.
+4. **Database Layer:** MySQL storage for users, tasks, categories, rules, and time logs.
 
-1. **Object-Oriented Programming (OOP):** Classes, inheritance, polymorphism, interfaces, encapsulation, and exception handling.
-2. **Collections and Generics:** Collections such as `List<Task>` and generic repository interfaces.
-3. **Multithreading and Synchronization:** Task timer thread and synchronized time updates.
-4. **Data Access Objects (DAO):** Separate database operation classes for users, tasks, categories, time logs, and prioritization rules.
-5. **JDBC Database Connectivity:** Database connection management through `DatabaseConnection`.
-6. **CRUD Operations:** Creating, reading, updating, and deleting database records.
-7. **GUI Development:** Desktop user interface developed using Java Swing.
-8. **Maven Project Management:** Dependency management and project compilation using Maven.
+## Task Prioritization Logic
 
-## Project Requirements
+The application calculates task priority using importance and deadline urgency.
 
-Ensure the following software is installed:
+### Importance Score
 
-- Java JDK 17 or later
-- Apache Maven 3.9 or later
-- MySQL Server 8 or later
-- MySQL Connector/J (managed through Maven)
+| Importance | Score |
+|---|---:|
+| HIGH | 100 |
+| MEDIUM | 60 |
+| LOW | 30 |
+
+### Deadline Score
+
+- Today or overdue: 100
+- Future deadline: decreases by 5 points per remaining day
+- Minimum deadline score: 10
+
+### Final Formula
+
+`Priority Score = (Importance Score × 0.6) + (Deadline Score × 0.4)`
+
+Tasks are sorted in descending order of their calculated priority score.
+
+## Review 1 – Java GUI Concepts and Implementation
+
+The project demonstrates the following Java concepts and implementation practices.
+
+### 1. Object-Oriented Programming (OOP)
+
+- **Inheritance:** `UserFrame`, `AdminFrame`, `LoginFrame`, and `RegisterFrame` extend `JFrame`.
+- **Interfaces:** `Repository<T, ID>` and `Prioritizable` provide interface-based design.
+- **Implementation:** `Task` implements `Prioritizable`; `TaskDAO` implements the repository interface.
+- **Exception Handling:** Custom exceptions such as `DatabaseOperationException` and `ValidationException` are used.
+
+### 2. Collections and Generics
+
+- `List<Task>` is used for task collections.
+- `LinkedHashMap` is used for maintaining task status counts.
+- Generic `Repository<T, ID>` supports reusable database access design.
+- Generic type usage is included in priority-related services.
+
+### 3. Multithreading and Synchronization
+
+- `SwingWorker` handles database operations in background threads.
+- `AtomicLong` maintains timer state.
+- `SynchronizedTimeTracker` uses synchronized methods for time tracking.
+- Background database operations help keep the Swing Event Dispatch Thread responsive.
+
+### 4. Database Operation Classes
+
+The DAO layer contains:
+
+- `UserDAO`
+- `TaskDAO`
+- `CategoryDAO`
+- `TimeLogDAO`
+- `RuleDAO`
+- `PerformanceDAO`
+
+These classes organize database operations and separate data access from application logic.
+
+### 5. JDBC Connectivity
+
+- `DatabaseConnection` manages JDBC connections.
+- MySQL Connector/J is used for database connectivity.
+- `PreparedStatement` is used for parameterized SQL operations.
+
+### 6. JDBC CRUD Operations
+
+- `TaskDAO`: Task creation, retrieval, updates, and deletion.
+- `UserDAO`: User registration and authentication.
+- `CategoryDAO`: Category operations.
+- `TimeLogDAO`: Time log operations.
+- `RuleDAO`: Prioritization rule operations.
+- `PerformanceDAO`: Performance and task status information.
+
+## Review 2 – Java GUI Based Projects Rubric
+
+| Evaluation Criteria | Marks | Project Implementation |
+|---|---:|---|
+| Servlet Implementation | 10 | Servlet-based web module, HTTP request handling, authentication, dashboard and admin routes |
+| Code Quality & Execution | 5 | Java 17, OOP, modular packages, DAO, Maven, database integration and application execution |
+| Innovation / Extra Effort | 2 | Automatic prioritization, task timer, time tracking, admin dashboard and performance information |
+
+## Review 2 – Java Web Based Projects Rubric
+
+| Evaluation Criteria | Marks | Project Implementation |
+|---|---:|---|
+| Code Quality & Testing | 10 | Modular code, DAO/Repository design, PreparedStatements, security checks, JUnit testing and documented manual testing |
+| Teamwork & Collaboration | 5 | Technical implementation and integration independently handled by the project lead |
+| Innovation / Extra Effort | 2 | Priority calculation, time tracking, role-based administration and database-driven reporting |
+
+## Servlet Implementation
+
+The web application includes the following servlet routes:
+
+| Servlet | Route | Purpose |
+|---|---|---|
+| `LoginServlet` | `/login` | User authentication |
+| `RegisterServlet` | `/register` | User registration |
+| `TaskDashboardServlet` | `/dashboard` | Task dashboard |
+| `AdminDashboardServlet` | `/admin` | Administrator dashboard |
+| `LogoutServlet` | `/logout` | User logout |
+
+The web module uses HTTP GET and POST request handling, session validation, role-based access, and protected administrative operations.
+
+## Security Improvements
+
+- Passwords are hashed using BCrypt.
+- Normal users cannot select the `ADMIN` role during account registration.
+- Task update and delete operations verify user ownership.
+- PreparedStatements are used for database operations.
+- Session checks protect authenticated pages.
+- CSRF validation is used for protected administrative POST actions.
+- User-provided output is escaped before HTML rendering.
+
+## Database Design
+
+| Table | Purpose |
+|---|---|
+| `users` | User accounts, roles, and password hashes |
+| `categories` | Task categories |
+| `prioritization_rules` | Task prioritization rules |
+| `tasks` | User tasks, deadlines, importance, status, and priority |
+| `time_logs` | Task time tracking records |
+
+The application uses MySQL for persistent storage through JDBC and DAO classes.
+
+## Project Structure
+
+```text
+TimeManagementSystem_Complete/
+├── src/
+│   ├── main/
+│   │   ├── java/com/timemanager/
+│   │   │   ├── dao/
+│   │   │   ├── exception/
+│   │   │   ├── gui/
+│   │   │   ├── model/
+│   │   │   ├── service/
+│   │   │   ├── util/
+│   │   │   ├── web/
+│   │   │   ├── Main.java
+│   │   │   ├── DatabaseConnection.java
+│   │   │   └── DatabaseInitializer.java
+│   │   └── resources/
+│   │       └── schema.sql
+│   └── test/
+│       └── java/
+├── database/
+│   └── schema.sql
+├── pom.xml
+├── .gitignore
+└── README.md
+```
 
 ## Installation and Setup
 
-### 1. Clone the Repository
+### Requirements
+
+- JDK 17 or later
+- Maven 3.9+
+- MySQL 8+
+- Apache Tomcat 10.1 for the web application
+
+### Step 1: Clone the Repository
 
 ```bash
 git clone https://github.com/priyanshudubey3008/Time-Management-and-Task-Prioritization-System.git
 ```
 
-Open the downloaded project in VS Code, IntelliJ IDEA, or Eclipse.
+Open the `TimeManagementSystem_Complete` directory containing `pom.xml`.
 
-### 2. Configure the Database
+### Step 2: Configure MySQL
 
-1. Ensure that MySQL Server is installed and running.
-2. Configure the database connection details according to the environment variables supported by `DatabaseConnection.java`.
-3. If the application supports a database password prompt, you can use that option instead.
-4. The project includes SQL schema files at the following locations:
+Make sure MySQL Server is running.
 
-   - `src/main/resources/schema.sql`
-   - `database/schema.sql`
+The application uses the database name:
 
-5. If automatic schema initialization is unavailable or manual setup is required, execute `database/schema.sql` in MySQL.
+`time_management`
 
-**Important:** Use the actual environment variable names defined in `DatabaseConnection.java`. Do not upload database passwords or other secrets to GitHub.
+Configure the database password through the `DB_PASSWORD` environment variable.
 
-### 3. Compile the Project
+**Windows PowerShell:**
 
-Open a terminal in the project root directory and run:
-
-```bash
-mvn clean compile
+```powershell
+$env:DB_PASSWORD="your_mysql_password"
 ```
 
-### 4. Run the Application
-
-Run the following command from the project root:
+**Linux / macOS:**
 
 ```bash
-mvn exec:java -Dexec.mainClass=com.timemanager.Main
+export DB_PASSWORD="your_mysql_password"
 ```
 
-This command requires the Maven Exec Plugin to be configured in `pom.xml`.
+The project includes `DatabaseInitializer.java` and SQL schema resources for database initialization. Check the initialization configuration before running the application.
 
-Alternatively, open the project in your Java IDE and run the `com.timemanager.Main` class.
+Never commit actual database passwords or other secrets to GitHub.
 
-### 5. Create an Account and Log In
+### Step 3: Build the Project
 
-1. Launch the application.
-2. Select the **Create Account** option.
-3. Register an account.
-4. Log in using your credentials and the appropriate role.
-5. Use the available features to manage tasks and track time.
+Open a terminal in the folder containing `pom.xml` and run:
 
-## Project Structure
+```bash
+mvn clean package
+```
+
+### Step 4: Run the Java Swing Application
+
+```bash
+mvn exec:java
+```
+
+### Step 5: Deploy the Web Application
+
+After a successful Maven build, locate the generated WAR file in the `target` directory.
+
+Deploy:
+
+`target/time-management-system-1.0.war`
+
+to the `webapps` directory of Apache Tomcat 10.1.
+
+Start Tomcat and open:
 
 ```text
-Time-Management-and-Task-Prioritization-System/
-│
-├── TimeManagementSystem_Complete/
-│   ├── pom.xml
-│   ├── src/
-│   │   └── main/
-│   │       ├── java/
-│   │       │   └── com/
-│   │       │       └── timemanager/
-│   │       │           ├── dao/
-│   │       │           ├── model/
-│   │       │           ├── service/
-│   │       │           ├── gui/
-│   │       │           └── util/
-│   │       └── resources/
-│   │           └── schema.sql
-│   │
-│   └── ...
-│
-├── database/
-│   └── schema.sql
-│
-└── README.md
+http://localhost:8080/time-management-system-1.0/login
 ```
 
+Make sure MySQL and the database configuration are available before using database-dependent features.
 
-## Database Access Classes
+## Testing
 
-The project uses the DAO pattern to separate database operations from application logic.
+Run the automated tests using:
 
-- `UserDAO` — User-related database operations.
-- `TaskDAO` — Task management and persistence.
-- `CategoryDAO` — Category-related database operations.
-- `TimeLogDAO` — Time tracking records.
-- `RuleDAO` — Prioritization rule management.
-- `DatabaseConnection` — JDBC database connectivity.
+```bash
+mvn test
+```
 
-## Error Handling and Troubleshooting
+The project includes JUnit 5 testing for web helper functionality through `WebUtilTest`.
 
-- **Database connection error:** Ensure MySQL Server is running and the connection details are correct.
-- **Access denied:** Verify the MySQL username and password.
-- **Database or table missing:** Execute the provided SQL schema if required.
-- **Maven command not recognized:** Install Maven and configure its `bin` directory in the system PATH, or use your IDE's Maven integration.
-- **Main class not found:** Confirm that the terminal is in the correct project directory and that the package and main class names match.
-- **Dependency errors:** Check the internet connection and the Maven dependencies declared in `pom.xml`.
+Documented manual testing workflows include:
 
-## Learning Outcomes
+- User registration and login
+- User and Admin access
+- Task creation and status updates
+- Task deletion
+- Timer and time tracking
+- Administrator dashboard operations
+- Web application login and dashboard workflows
 
-This project demonstrates practical application of:
+Automated test coverage and manual application testing are reported separately.
 
-- Java object-oriented programming
-- Java Swing GUI development
-- Collections and generics
-- Multithreading and synchronization
-- JDBC and MySQL integration
-- Database CRUD operations
-- Maven-based project management
-- Separation of concerns using DAO and service layers
+## Code Quality
 
-## Project Information
+- Modular package structure separating GUI, web, model, service, DAO, and utility layers.
+- Reusable interfaces and generic classes.
+- PreparedStatement-based database operations.
+- Custom exception handling.
+- Background database operations for Swing.
+- Maven-based dependency management.
+- Separation of business logic and database operations.
 
-**Project Name:** Time Management and Task Prioritization System  
-**Project Type:** Java Desktop Application  
-**Purpose:** GUVI Java Programming Project Review 1
+## Individual Contribution
 
-GitHub Repository: [Time Management and Task Prioritization System](https://github.com/priyanshudubey3008/Time-Management-and-Task-Prioritization-System)
+The project was developed as a group project. The technical implementation, coding, database integration, debugging, and project integration were independently handled by the project lead.
+
+No technical contribution is attributed to other members unless independently performed and verifiable.
+
+## Future Scope
+
+- Expanded automated test coverage.
+- Additional integration tests.
+- Enhanced reporting and analytics.
+- Improved deployment and configuration support.
+
+## GitHub Repository
+
+[Time Management and Task Prioritization System](https://github.com/priyanshudubey3008/Time-Management-and-Task-Prioritization-System)
+
+---
+
+**GUVI Java Programming Project – Review 1 & Review 2**
+
