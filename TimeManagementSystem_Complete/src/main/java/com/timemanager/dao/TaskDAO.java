@@ -8,6 +8,9 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Data access class for tasks; updates and deletes are restricted to the owning user.
+ */
 public class TaskDAO implements Repository<Task, Integer> {
 
     public int add(Task t) throws SQLException {
@@ -204,6 +207,39 @@ public boolean delete(Integer id) throws SQLException {
 
         return all;
     }
+
+
+
+
+public java.util.Map<String, Integer> getTaskStatusCounts() throws SQLException {
+
+    java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+
+    String sql =
+            "SELECT status, COUNT(*) AS total " +
+            "FROM tasks GROUP BY status";
+
+    try (Connection c = DatabaseConnection.getConnection();
+         PreparedStatement ps = c.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        counts.put("PENDING", 0);
+        counts.put("IN_PROGRESS", 0);
+        counts.put("COMPLETED", 0);
+
+        while (rs.next()) {
+            String status = rs.getString("status");
+            int total = rs.getInt("total");
+
+            if (counts.containsKey(status)) {
+                counts.put(status, total);
+            }
+        }
+    }
+
+    return counts;
+}
+
 
 
     private Task map(ResultSet rs) throws SQLException {
