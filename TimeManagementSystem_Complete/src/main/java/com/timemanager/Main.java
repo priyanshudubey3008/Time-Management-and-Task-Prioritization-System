@@ -4,6 +4,9 @@ import com.timemanager.gui.LoginFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
+/**
+ * Application entry point: initializes the database and opens the login screen.
+ */
 public class Main {
 
     public static void main(String[] args) {
