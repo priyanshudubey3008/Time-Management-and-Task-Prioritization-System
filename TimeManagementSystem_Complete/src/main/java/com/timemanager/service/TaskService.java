@@ -1,16 +1,26 @@
 package com.timemanager.service;
 
 import com.timemanager.dao.TaskDAO;
+import com.timemanager.exception.DatabaseOperationException;
 import com.timemanager.exception.ValidationException;
 import com.timemanager.model.Task;
 
+import java.sql.SQLException;
+
+/**
+ * Business logic for creating tasks; validates input and wraps database errors.
+ */
 public class TaskService {
     private final TaskDAO dao = new TaskDAO();
 
-    public int create(Task task) throws Exception {
+    public int create(Task task) throws ValidationException, DatabaseOperationException {
         validate(task);
         task.setPriorityScore(task.calculatePriorityScore());
-        return dao.add(task);
+        try {
+            return dao.add(task);
+        } catch (SQLException e) {
+            throw new DatabaseOperationException("Could not save the task. Please try again.", e);
+        }
     }
 
     private void validate(Task task) throws ValidationException {
