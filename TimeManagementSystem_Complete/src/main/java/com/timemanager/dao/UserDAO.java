@@ -8,6 +8,9 @@ import org.mindrot.jbcrypt.BCrypt;
 
 import java.sql.*;
 
+/**
+ * Data access class for users; passwords are stored and verified with BCrypt.
+ */
 public class UserDAO {
 
     public User login(String email, String password) throws SQLException {
@@ -59,5 +62,44 @@ public class UserDAO {
 
             return ps.executeUpdate() > 0;
         }
+        
     }
+    public int countUsers() throws SQLException {
+
+    String sql = "SELECT COUNT(*) FROM users";
+
+    try (Connection c = DatabaseConnection.getConnection();
+         PreparedStatement ps = c.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        if (rs.next()) {
+            return rs.getInt(1);
+        }
+    }
+
+    return 0;
+}
+public java.util.List<User> findAllUsers() throws SQLException {
+
+    java.util.List<User> users = new java.util.ArrayList<>();
+
+    String sql = "SELECT user_id, name, email, role FROM users ORDER BY user_id";
+
+    try (Connection c = DatabaseConnection.getConnection();
+         PreparedStatement ps = c.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        while (rs.next()) {
+            users.add(new User(
+                    rs.getInt("user_id"),
+                    rs.getString("name"),
+                    rs.getString("email"),
+                    "",
+                    rs.getString("role")
+            ));
+        }
+    }
+
+    return users;
+}
 }
