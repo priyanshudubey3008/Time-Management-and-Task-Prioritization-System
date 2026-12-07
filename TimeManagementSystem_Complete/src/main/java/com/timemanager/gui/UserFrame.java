@@ -9,7 +9,7 @@ import com.timemanager.model.Task;
 import com.timemanager.service.TaskService;
 import com.timemanager.util.Session;
 import com.timemanager.util.TimeFormatter;
-
+import com.timemanager.service.SynchronizedTimeTracker;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -17,6 +17,9 @@ import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
 
+/**
+ * Swing user dashboard: task management and time tracking. Database calls run in SwingWorker threads.
+ */
 public class UserFrame extends JFrame {
 
     private final TaskDAO taskDAO = new TaskDAO();
@@ -29,6 +32,7 @@ public class UserFrame extends JFrame {
     private javax.swing.Timer swingTimer;
     private volatile boolean timerRunning = false;
     private final AtomicLong sessionSeconds = new AtomicLong(0);
+        private final SynchronizedTimeTracker runTotal = new SynchronizedTimeTracker();
 
     public UserFrame() {
 
@@ -418,6 +422,7 @@ private void addAction(JButton b) {
                     get();
 
                     activeLogId = -1;
+                 runTotal.addSeconds(sessionSeconds.get());
 
                     updateTime();
 
