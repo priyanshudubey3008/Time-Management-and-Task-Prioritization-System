@@ -1,17 +1,11 @@
 # Time Management and Task Prioritization System
 
-A Java-based application developed for the GUVI Java Programming Project. The system helps users organize tasks, prioritize work according to importance and deadlines, track time spent on tasks, and provides administrative features.
+A Java-based application developed for the GUVI Java Programming Project. It helps users organize tasks, prioritize work according to importance and deadlines, and track time spent on tasks.
 
-The project includes two application modules:
+## Project Modules
 
-- **Java Swing Desktop Application**
-- **Java Servlet-based Web Application**
-
-## Project Overview
-
-Managing tasks manually can make it difficult to track deadlines, priorities, and productivity. This application provides a centralized platform where users can manage tasks, monitor time, and organize their work efficiently.
-
-The system also includes an administrator module for managing users, categories, and prioritization rules.
+1. **Java Swing Desktop Application**
+2. **Java Servlet-based Web Application**
 
 ## Technologies Used
 
@@ -21,267 +15,107 @@ The system also includes an administrator module for managing users, categories,
 - MySQL 8+
 - JDBC
 - Maven
-- Apache Tomcat 10
+- Apache Tomcat 10.1
 - BCrypt Password Hashing
 - HTML and CSS
 - JUnit 5
 
-## Main Features
+## Features
 
-### 1. User Features
-
+### User Features
 - User registration and login
 - Secure password hashing using BCrypt
-- User dashboard
-- Create, update, and delete tasks
+- Task creation, updating and deletion
+- Task priority and deadline management
 - Task status management
-- Task prioritization
-- Deadline-based task organization
-- Task timer and time tracking
-- Total time spent on tasks
-- Category-based task management
+- Time tracking and timer functionality
+- Category-based task organization
 
-### 2. Administrator Features
+### Admin Features
+- Separate Admin Dashboard
+- User management
+- Category management
+- Prioritization rule management
+- Dashboard statistics
+- Performance graph
 
-- Separate administrator login and dashboard
-- View registered users
-- View task categories
-- Manage task categories
-- Manage prioritization rules
-- View application statistics
-- Performance graph and administrative overview
+## Web Application Components
 
-### 3. Java Swing Desktop Application
+The web module uses Java Servlets:
 
-- Graphical user interface
-- Task management
-- Database connectivity using JDBC
-- Task prioritization
-- Time tracking
-- Background database operations using SwingWorker
-
-### 4. Web Application
-
-The web module is implemented using Jakarta Servlets and provides browser-based access to the system.
-
-Main web components:
-
-- `LoginServlet`
-- `LogoutServlet`
-- `RegisterServlet`
-- `TaskDashboardServlet`
-- `AdminDashboardServlet`
-- `AppInitListener`
-- `WebUtil`
-
-## Project Structure
-
-```text
-TimeManagementSystem_Complete/
-├── src/
-│   ├── main/
-│   │   ├── java/com/timemanager/
-│   │   │   ├── dao/
-│   │   │   ├── exception/
-│   │   │   ├── gui/
-│   │   │   ├── model/
-│   │   │   ├── service/
-│   │   │   ├── util/
-│   │   │   ├── web/
-│   │   │   ├── Main.java
-│   │   │   ├── DatabaseConnection.java
-│   │   │   └── DatabaseInitializer.java
-│   │   └── resources/
-│   │       └── schema.sql
-│   └── test/
-│       └── java/
-│           └── com/timemanager/
-│               ├── service/
-│               │   ├── PriorityServiceTest.java
-│               │   └── SynchronizedTimeTrackerTest.java
-│               └── web/
-│                   └── WebUtilTest.java
-├── database/
-│   └── schema.sql
-├── pom.xml
-├── .gitignore
-└── README.md
-```
+- LoginServlet
+- LogoutServlet
+- RegisterServlet
+- TaskDashboardServlet
+- AdminDashboardServlet
+- AppInitListener
+- WebUtil
 
 ## Database Configuration
 
-The project uses MySQL as its database.
+The application uses MySQL.
 
-Before running the application:
+Configure the database password using the `DB_PASSWORD` environment variable.
 
-1. Install and start MySQL.
-2. Configure the database connection.
-3. Set the database password using an environment variable.
-4. Run the application to initialize the database schema if automatic initialization is enabled.
+## Build and Run
 
-Set the database password before running the application.
+Navigate to this folder in the terminal.
 
-### Windows PowerShell
-
-```powershell
-$env:DB_PASSWORD="your_mysql_password"
-```
-
-### Linux / macOS
+Compile the project:
 
 ```bash
-export DB_PASSWORD="your_mysql_password"
+mvn clean compile
 ```
 
-Replace `your_mysql_password` with your actual MySQL password.
-
-## Installation and Execution
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/priyanshudubey3008/Time-Management-and-Task-Prioritization-System.git
-```
-
-### 2. Open the Project Directory
-
-Open the `TimeManagementSystem_Complete` folder in your IDE or terminal.
-
-### 3. Build the Project
-
-```bash
-mvn clean package
-```
-
-### 4. Run the Swing Application
-
-```bash
-mvn exec:java
-```
-
-### 5. Run the Web Application
-
-Build the WAR file:
-
-```bash
-mvn clean package
-```
-
-Deploy the generated WAR file to Apache Tomcat 10.
-
-The generated WAR file is available at:
-
-```text
-target/time-management-system-1.0.war
-```
-
-After starting Tomcat, open:
-
-```text
-http://localhost:8080/time-management-system-1.0/
-```
-
-## Testing
-
-Run the automated tests using:
+Run tests:
 
 ```bash
 mvn test
 ```
 
-The project includes the following JUnit 5 test classes:
+Package the application:
 
-- **`PriorityServiceTest`**: Tests task prioritization service functionality.
-- **`SynchronizedTimeTrackerTest`**: Tests synchronized time tracking functionality.
-- **`WebUtilTest`**: Tests web utility functionality.
+```bash
+mvn clean package
+```
 
-Documented manual testing workflows include:
+The generated WAR file is available at:
 
-- User registration and login
-- User and Admin access
-- Task creation and status updates
-- Task deletion
-- Timer and time tracking
-- Administrator dashboard operations
-- Web application login and dashboard workflows
+`target/time-management-system-1.0.war`
 
-Automated test coverage and manual application testing are reported separately.
+Deploy the WAR file to Apache Tomcat 10.1.
 
-## Code Quality and Security
+Web application URL:
 
-- Object-oriented programming principles
-- Modular package structure
-- Separation of DAO, model, service, GUI, and web layers
-- JDBC-based database operations
-- Prepared statements for database queries
-- BCrypt password hashing
-- Session-based user authentication
-- Role-based access control
-- User-specific task access checks
-- Organized exception handling
-- Unit testing using JUnit 5
+`http://localhost:8080/time-management-system-1.0/login`
+
+## Testing
+
+JUnit 5 test classes include:
+
+- PriorityServiceTest
+- SynchronizedTimeTrackerTest
+- WebUtilTest
+
+Manual testing covers registration, login, task operations, time tracking and admin functionality.
 
 ## GUVI Review 2 Improvements
 
-The following enhancements extend the original project for Review 2:
-
-- Added a Jakarta Servlet-based web application.
-- Added separate user and administrator dashboards.
-- Added web-based registration and login.
-- Added task management through the web interface.
-- Added administrator management features.
-- Improved task prioritization functionality.
-- Added synchronized time tracking.
-- Added automated JUnit 5 test classes.
-- Improved project structure and code organization.
-- Updated project documentation.
-
-## GUVI Review 2 Evaluation Areas
-
-### Java GUI Based Project
-
-| Evaluation Criteria | Implementation |
-|---|---|
-| Servlet Implementation | Web application using Jakarta Servlets |
-| Code Quality and Execution | Modular Java code, Maven build, and database integration |
-| Innovation / Extra Effort | Task prioritization, time tracking, and administrator features |
-
-### Java Web Based Project
-
-| Evaluation Criteria | Implementation |
-|---|---|
-| Code Quality and Testing | Organized servlet architecture and JUnit 5 tests |
-| Teamwork and Collaboration | Project development and integration |
-| Innovation / Extra Effort | User/admin dashboards, task management, and time tracking |
-
-## Individual Contribution
-
-My contribution to the project includes:
-
-- Java application development
-- Database connectivity and integration
-- Task management functionality
-- Task prioritization implementation
-- Time tracking functionality
-- Web application servlet implementation
-- User and administrator dashboard development
-- Testing and debugging
-- Project documentation and GitHub updates
+- Added Servlet-based web application functionality.
+- Added separate user and admin dashboards.
+- Improved task management and prioritization.
+- Added time tracking functionality.
+- Added admin management features and performance graph.
+- Added JUnit 5 test cases.
+- Improved code organization and security.
 
 ## Future Scope
 
-- Email notifications for upcoming deadlines
-- Advanced productivity analytics
-- More detailed task reports
-- Improved dashboard visualization
-- Additional user management features
-
-## Repository
-
-GitHub Repository:
-
-https://github.com/priyanshudubey3008/Time-Management-and-Task-Prioritization-System
+- Email notifications
+- Advanced reports
+- Improved dashboard analytics
+- Additional task management features
 
 ## Conclusion
 
-The Time Management and Task Prioritization System combines task organization, priority management, time tracking, and administrative functionality in a Java-based application. The addition of a servlet-based web module and automated testing improves the project's functionality, accessibility, and maintainability.
+The project combines Java Swing and Java Servlet technologies to provide desktop and web-based task management with prioritization, time tracking and administrative functionality.
