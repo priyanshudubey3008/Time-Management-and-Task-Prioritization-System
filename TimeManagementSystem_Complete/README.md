@@ -4,8 +4,8 @@ A Java-based application developed for the GUVI Java Programming Project. It hel
 
 ## Project Modules
 
-1. **Java Swing Desktop Application**
-2. **Java Servlet-based Web Application**
+1. Java Swing Desktop Application
+2. Java Servlet-based Web Application
 
 ## Technologies Used
 
@@ -23,71 +23,137 @@ A Java-based application developed for the GUVI Java Programming Project. It hel
 ## Features
 
 ### User Features
+
 - User registration and login
 - Secure password hashing using BCrypt
 - Task creation, updating and deletion
 - Task priority and deadline management
-- Task status management
+- Task status management (PENDING, IN_PROGRESS, COMPLETED)
 - Time tracking and timer functionality
 - Category-based task organization
 
 ### Admin Features
+
 - Separate Admin Dashboard
-- User management
+- List of registered users
 - Category management
-- Prioritization rule management
-- Dashboard statistics
-- Performance graph
+- Prioritization rules (configured in the desktop app, shown on the web dashboard)
+- Dashboard statistics and task status graph
 
-## Web Application Components
+## Requirements
 
-The web module uses Java Servlets:
-
-- LoginServlet
-- LogoutServlet
-- RegisterServlet
-- TaskDashboardServlet
-- AdminDashboardServlet
-- AppInitListener
-- WebUtil
+- JDK 17 or later
+- Maven 3.9 or later
+- MySQL Server 8.0 running on `localhost:3306`
+- Apache Tomcat 10.1 (for the web application)
 
 ## Database Configuration
 
-The application uses MySQL.
+The application connects to MySQL as user `root`. If your MySQL root user has a password, set the `DB_PASSWORD` environment variable before running:
 
-Configure the database password using the `DB_PASSWORD` environment variable.
+- Windows (PowerShell): `$env:DB_PASSWORD="your_password"`
+- Linux / macOS: `export DB_PASSWORD="your_password"`
+
+No manual SQL is needed. On first start the application creates the `time_management` database and all tables from `src/main/resources/schema.sql` and creates the default accounts. (`database/schema.sql` is provided only for manual setup.)
+
+For the web application, set `DB_PASSWORD` in the same terminal in which you start Tomcat.
 
 ## Build and Run
 
-Navigate to this folder in the terminal.
+Navigate to this folder (the one containing `pom.xml`) in the terminal.
 
 Compile the project:
 
-```bash
+```
 mvn clean compile
 ```
 
 Run tests:
 
-```bash
+```
 mvn test
 ```
 
-Package the application:
+Run the Swing desktop application:
 
-```bash
+```
+mvn exec:java
+```
+
+Package the web application:
+
+```
 mvn clean package
 ```
 
-The generated WAR file is available at:
+The generated WAR file is available at `target/time-management-system-1.0.war`.
 
-`target/time-management-system-1.0.war`
+Deploy the WAR file to Apache Tomcat 10.1 (copy it into Tomcat's `webapps` folder and start Tomcat).
 
-Deploy the WAR file to Apache Tomcat 10.1.
+Web application URL: `http://localhost:8080/time-management-system-1.0/login`
 
-Web application URL:
+## Default Accounts (demo only)
 
-`http://localhost:8080/time-management-system-1.0/login`
+These accounts are created automatically for demonstration and testing. Change the admin password before any real deployment.
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@example.com` | `admin123` |
+| User | `user@example.com` | `user123` |
+
+New accounts created through registration are always normal users.
+
+## Web Application Components
+
+| Servlet | Route | Purpose |
+|---|---|---|
+| LoginServlet | `/login` | User login and session start |
+| RegisterServlet | `/register` | User registration |
+| TaskDashboardServlet | `/dashboard` | User tasks, status updates, time tracking |
+| AdminDashboardServlet | `/admin` | Admin dashboard (ADMIN role only) |
+| LogoutServlet | `/logout` | Ends the session |
+| AppInitListener | - | Creates the database on application start |
+| WebUtil | - | HTML escaping, page layout, validation, CSRF check |
+
+## Project Structure
+
+```
+TimeManagementSystem_Complete/
+├── pom.xml
+├── database/schema.sql              # manual database setup script
+└── src/
+    ├── main/
+    │   ├── resources/schema.sql     # schema used by the initializer
+    │   └── java/com/timemanager/
+    │       ├── Main.java            # Swing entry point
+    │       ├── DatabaseConnection.java
+    │       ├── DatabaseInitializer.java
+    │       ├── dao/                 # JDBC data access classes
+    │       ├── model/               # entity classes
+    │       ├── service/             # business logic
+    │       ├── gui/                 # Swing screens
+    │       ├── web/                 # servlets
+    │       ├── util/                # Session, TimeFormatter
+    │       └── exception/           # custom exceptions
+    └── test/java/com/timemanager/   # JUnit 5 tests
+```
+
+## Database Design
+
+| Table | Purpose |
+|---|---|
+| `users` | Accounts with role ADMIN or USER (BCrypt password hash) |
+| `categories` | Task categories managed by the admin |
+| `prioritization_rules` | Importance and deadline weights |
+| `tasks` | User tasks linked to `users` and `categories` |
+| `time_logs` | Start and end time entries for each task |
+
+## Security
+
+- Passwords are stored as BCrypt hashes.
+- Registration always creates USER accounts.
+- Task updates and deletes are restricted to the owning user.
+- The web application uses sessions, CSRF tokens, output escaping and `PreparedStatement` queries.
 
 ## Testing
 
@@ -97,7 +163,7 @@ JUnit 5 test classes include:
 - SynchronizedTimeTrackerTest
 - WebUtilTest
 
-Manual testing covers registration, login, task operations, time tracking and admin functionality.
+Run them with `mvn test`. Manual testing covers registration, login, task operations, time tracking and admin functionality.
 
 ## GUVI Review 2 Improvements
 
